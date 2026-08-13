@@ -1,19 +1,55 @@
-use std::io::{self, Write};
 use sha2::{Sha256, Digest};
-use src::permissions::UserPermissions;
+use serde::{Serialize, Deserialize};
 
-struct User {
-    username: String,
+// serialize/deserialize allows serde_json  to convert user struct to json
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct User {
+    pub username: String,
     pass_hash: String,
-    sudo_capable: bool,
+    pub permission_level: u8,  // 0 = none, 1 = read, 2 = write, 3 = execute, 4 = sudo
 }
 
-fn create_user(username: String, password: String) -> User {
-    let pass_hash = hash_password(password);
-    User {
-        username,
-        pass_hash,
-        sudo_capable: false,
+impl User {
+    pub fn new(username: String, password: String) -> User {
+        let pass_hash = hash_password(password);
+        User {
+            username,
+            pass_hash,
+            permission_level: 1,  // default: read only
+        }
+    }
+
+    pub fn delete(&mut self) {
+        self.username.clear();
+        self.pass_hash.clear();
+        self.permission_level = 0;
+    }
+
+    pub fn can(&self, permission: &str) -> bool {
+        match permission {
+            "read" => self.permission_level >= 1,
+            "write" => self.permission_level >= 2,
+            "execute" => self.permission_level >= 3,
+            "sudo" => self.permission_level >= 4,
+            _ => false,
+        }
+    }
+
+    pub fn verify_password(&self, password: String) -> bool {
+        let pass_hash = hash_password(password);
+        self.pass_hash == pass_hash
+    }
+
+    pub fn set_permission_level(&mut self, level: u8) {
+        self.permission_level = level.min(4);  // cap at 4
+    }
+
+    pub fn from_permission_level(username: String, permission_level: u8) -> User {
+        User {
+            username,
+            pass_hash: String::new(),
+            permission_level,
+        }
     }
 }
 
@@ -21,26 +57,5 @@ fn hash_password(password: String) -> String {
     let mut hasher = Sha256::new();
     hasher.update(password.as_bytes());
     let result = hasher.finalize();
-    format!("{:x}", result) // convert the hash to a hexadecimal string
-}
-
-fn delete_user(user: &mut User) {
-    user.username.clear();
-    user.pass_hash.clear();
-}
-
-fn check_sudo_permission(user: &User, required_permission: &str) -> bool {
-    // placeholder code: sudo will elevate user privileges, so sudo privileges can be checked
-    // sudo users will have a special boolean field in their User struct, which can be checked against 
-    // the required permission.
-    match required_permission {
-        "sudo_capable" => user.sudo_capable, // if user has sudo privileges, return true
-        _ => false, // otherwise return false
-    }
-}
-
-fn check_if_command_run_with_sudo(user: &User, command: &str) -> bool {
-    // placeholder: 
-    // check if the command is being run with sudo privileges
-    // this can be done by checking if the user has sudo privileges and if the command is being run with sudo
+    return result.iter().map(|b| format!("{:02x}", b)).collect::<String>()
 }
