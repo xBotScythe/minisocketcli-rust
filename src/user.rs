@@ -40,6 +40,7 @@ fn check_sudo_permission(user: &User, required_permission: &str) -> bool {
 }
 
 fn check_if_command_run_with_sudo(user: &User, command: &str) -> bool {
-    // placeholder: check if the command is being run with sudo privileges
+    // placeholder: 
+    // check if the command is being run with sudo privileges
     // this can be done by checking if the user has sudo privileges and if the command is being run with sudo
 }
